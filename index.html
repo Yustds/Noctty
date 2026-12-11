@@ -2,329 +2,456 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Noctty - MVP Pro</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Noctty · Apuntes universitarios</title>
+    <meta name="description" content="Noctty: apuntes universitarios por bloques, rápidos, offline y privados. Funciona 100% en tu navegador.">
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+    <meta name="color-scheme" content="light dark">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Noctty">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="preload" href="vendor/inter/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Aplica el tema antes de pintar para evitar el destello blanco. -->
     <script>
-        tailwind.config = { darkMode: 'class' } 
+        (function () {
+            try {
+                var pref = localStorage.getItem('noctty_dark');
+                var dark = pref === null ? window.matchMedia('(prefers-color-scheme: dark)').matches : pref === 'true';
+                if (dark) document.documentElement.classList.add('dark');
+                if (localStorage.getItem('noctty_auth') === 'true' && localStorage.getItem('noctty_active_user')) document.documentElement.classList.add('has-session');
+            } catch (e) {}
+        })();
     </script>
-    <!-- Iconos y PDF -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
 </head>
-<body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 h-screen flex overflow-hidden antialiased transition-colors duration-300">
+<body>
+    <noscript><div class="noscript">Noctty necesita JavaScript para funcionar.</div></noscript>
 
-    <!-- PANTALLA DE LOGIN Y REGISTRO -->
-    <div id="view-login" class="w-full h-full flex items-center justify-center bg-gray-50 dark:bg-gray-900 z-50 absolute inset-0 transition-opacity duration-500">
-        <div class="bg-white dark:bg-gray-800 p-8 md:p-10 rounded-3xl shadow-2xl w-[90%] max-w-md border border-gray-100 dark:border-gray-700 transform transition-transform scale-100 animate-fade-in">
-            <div class="text-center mb-6">
-                <h1 class="text-3xl font-extrabold tracking-widest text-blue-600 dark:text-blue-400 mb-2">NOCTTY.</h1>
-                <p class="text-sm text-gray-500 dark:text-gray-400">Entorno web de anotaciones estudiantiles</p>
+    <!-- ============ LOGIN / REGISTRO ============ -->
+    <div id="view-login" class="auth-screen" hidden>
+        <div class="auth-bg" aria-hidden="true"></div>
+        <div class="auth-card">
+            <div class="auth-brand">
+                <img src="icons/favicon.svg" alt="" width="44" height="44">
+                <h1>Noctty<span>.</span></h1>
+                <p>Tus apuntes universitarios, rápidos y privados.</p>
             </div>
 
-            <!-- Pestañas Login / Registro -->
-            <div class="flex border-b border-gray-200 dark:border-gray-700 mb-6">
-                <button onclick="toggleAuthTab('login')" id="tab-btn-login" class="w-1/2 py-2 font-bold text-sm border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition">Iniciar Sesión</button>
-                <button onclick="toggleAuthTab('register')" id="tab-btn-register" class="w-1/2 py-2 font-bold text-sm border-b-2 border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition">Registrarse</button>
+            <div class="segmented" role="tablist" aria-label="Acceso">
+                <button type="button" role="tab" id="tab-btn-login" class="is-active" aria-selected="true" data-auth-tab="login">Iniciar sesión</button>
+                <button type="button" role="tab" id="tab-btn-register" aria-selected="false" data-auth-tab="register">Crear cuenta</button>
             </div>
 
-            <!-- Formulario Iniciar Sesión -->
-            <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Correo Institucional</label>
-                    <input type="email" id="login-email" value="estudiante@unipamplona.edu.co" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition dark:text-white" required>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Contraseña</label>
-                    <input type="password" id="login-pwd" value="123456" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition dark:text-white" required>
-                </div>
-                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transition mt-4">Entrar a Noctty</button>
+            <form id="form-login" class="form" novalidate>
+                <label class="field">
+                    <span>Correo institucional</span>
+                    <input type="email" id="login-email" class="input" autocomplete="username" inputmode="email" placeholder="usuario@unipamplona.edu.co" required>
+                </label>
+                <label class="field">
+                    <span>Contraseña</span>
+                    <div class="input-group">
+                        <input type="password" id="login-pwd" class="input" autocomplete="current-password" placeholder="••••••••" required>
+                        <button type="button" class="input-addon" data-toggle-password aria-label="Mostrar contraseña"><i data-icon="eye"></i></button>
+                    </div>
+                </label>
+                <p class="form-error" id="login-error" role="alert" hidden></p>
+                <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar a Noctty</button>
+                <button type="button" class="btn btn-ghost btn-block btn-sm" id="demo-fill">Usar la cuenta demo</button>
             </form>
 
-            <!-- Formulario Registrar Nuevo Usuario -->
-            <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nombre Completo</label>
-                    <input type="text" id="reg-name" placeholder="Ej. Carlos Pérez" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition dark:text-white" required>
+            <form id="form-register" class="form" novalidate hidden>
+                <label class="field">
+                    <span>Nombre completo</span>
+                    <input type="text" id="reg-name" class="input" autocomplete="name" placeholder="Ej. Carlos Pérez" required>
+                </label>
+                <label class="field">
+                    <span>Correo institucional</span>
+                    <input type="email" id="reg-email" class="input" autocomplete="email" inputmode="email" placeholder="usuario@unipamplona.edu.co" required>
+                </label>
+                <div class="field-row">
+                    <label class="field">
+                        <span>Contraseña</span>
+                        <input type="password" id="reg-pwd" class="input" autocomplete="new-password" placeholder="Mín. 6 caracteres" minlength="6" required>
+                    </label>
+                    <label class="field">
+                        <span>Confirmar</span>
+                        <input type="password" id="reg-pwd-confirm" class="input" autocomplete="new-password" placeholder="Repítela" required>
+                    </label>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Correo Institucional</label>
-                    <input type="email" id="reg-email" placeholder="usuario@unipamplona.edu.co" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition dark:text-white" required>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Contraseña</label>
-                    <input type="password" id="reg-pwd" placeholder="••••••••" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition dark:text-white" required>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Confirmar Contraseña</label>
-                    <input type="password" id="reg-pwd-confirm" placeholder="••••••••" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500 transition dark:text-white" required>
-                </div>
-                <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow-lg transition mt-4">Crear Cuenta</button>
+                <p class="form-error" id="register-error" role="alert" hidden></p>
+                <button type="submit" class="btn btn-primary btn-lg btn-block">Crear cuenta</button>
             </form>
+            <p class="auth-foot"><i data-icon="shield-check"></i> Tus datos nunca salen de este dispositivo.</p>
         </div>
     </div>
 
-    <!-- ESTRUCTURA PRINCIPAL DEL APP -->
-    <div id="app-layout" class="w-full h-full flex hidden opacity-0 transition-opacity duration-500 relative">
-        
-        <!-- SIDEBAR -->
-        <aside id="main-sidebar" class="w-64 bg-[#1e1e24] text-gray-300 flex flex-col transition-all duration-300 border-r border-gray-800 z-30 shadow-2xl absolute md:relative h-full transform -translate-x-full md:translate-x-0 flex-shrink-0">
-            <div onclick="toggleModal('profile-modal')" class="p-4 hover:bg-white/5 cursor-pointer flex items-center justify-between group transition border-b border-gray-800">
-                <div class="flex items-center gap-3 w-full">
-                    <img id="sidebar-avatar" src="" alt="Avatar" class="w-9 h-9 rounded-full object-cover bg-gray-700 shadow-lg hidden">
-                    <div id="sidebar-avatar-fallback" class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center text-white font-bold text-xs shadow-lg">JS</div>
-                    <div class="overflow-hidden flex-1">
-                        <p class="text-sm font-semibold text-gray-100 truncate" id="user-name-display">Juan Diego S.</p>
-                        <p class="text-xs text-gray-500 truncate group-hover:text-gray-400 transition">Editar perfil</p>
-                    </div>
-                </div>
+    <!-- ============ APP ============ -->
+    <div id="app-layout" class="app" hidden>
+        <aside id="main-sidebar" class="sidebar" aria-label="Navegación">
+            <div class="sidebar-top">
+                <button type="button" class="profile-btn" data-action="open-settings" aria-label="Perfil y ajustes">
+                    <span class="avatar" id="sidebar-avatar"></span>
+                    <span class="profile-info">
+                        <span class="profile-name" id="user-name-display"></span>
+                        <span class="profile-sub">Perfil y ajustes</span>
+                    </span>
+                    <i data-icon="chevrons-up-down" class="profile-caret"></i>
+                </button>
+                <button type="button" class="icon-btn sidebar-close" data-action="toggle-sidebar" aria-label="Cerrar menú"><i data-icon="x"></i></button>
             </div>
 
-            <div class="px-4 py-3">
-                <button onclick="toggleModal('search-modal')" class="w-full bg-white/5 hover:bg-white/10 text-gray-400 text-sm py-2 px-3 rounded-lg flex items-center justify-between transition border border-white/5">
-                    <div class="flex items-center gap-2"><i data-lucide="search" class="w-4 h-4"></i> Buscar...</div>
-                    <span class="text-[10px] bg-white/10 px-1.5 py-0.5 rounded border border-white/10 hidden md:inline">Cmd K</span>
-                </button>
-            </div>
-            
-            <nav class="flex-1 px-3 space-y-1 overflow-y-auto custom-scrollbar pb-4">
-                <button onclick="switchView('dashboard')" id="nav-dashboard" class="w-full flex items-center px-3 py-2 hover:bg-white/5 rounded-lg transition font-medium text-sm text-gray-300">
-                    <i data-lucide="layout-dashboard" class="w-4 h-4 mr-3 text-blue-400"></i> Inicio
-                </button>
-                
-                <div class="pt-4 pb-1 px-3 flex items-center justify-between group">
-                    <p class="text-xs uppercase text-gray-500 font-semibold tracking-wider">Favoritos</p>
+            <button type="button" class="sidebar-search" data-action="open-search">
+                <i data-icon="search"></i><span>Buscar</span><kbd class="kbd-mod">Ctrl K</kbd>
+            </button>
+
+            <nav class="sidebar-nav custom-scrollbar">
+                <button type="button" class="nav-item" data-nav="dashboard" id="nav-dashboard"><i data-icon="house"></i><span>Inicio</span></button>
+                <button type="button" class="nav-item" data-action="new-note"><i data-icon="square-pen"></i><span>Nuevo apunte</span></button>
+                <button type="button" class="nav-item" data-nav="trash" id="nav-trash"><i data-icon="trash-2"></i><span>Papelera</span><span class="nav-badge" id="trash-count" hidden></span></button>
+
+                <div class="nav-section">
+                    <p class="nav-label">Favoritos</p>
                 </div>
-                <div id="favorites-list" class="space-y-0.5 mb-2"></div>
-                
-                <div class="pt-4 pb-1 px-3 flex items-center justify-between group">
-                    <p class="text-xs uppercase text-gray-500 font-semibold tracking-wider">Categorías</p>
-                    <button onclick="toggleModal('subject-modal')" class="text-gray-500 hover:text-white transition"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                <div id="favorites-list" class="nav-list"></div>
+
+                <div class="nav-section">
+                    <p class="nav-label">Categorías</p>
+                    <button type="button" class="icon-btn icon-btn-xs" data-action="new-subject" aria-label="Nueva categoría" title="Nueva categoría"><i data-icon="plus"></i></button>
                 </div>
-                <div id="subjects-list" class="space-y-0.5"></div>
+                <div id="subjects-list" class="nav-list"></div>
             </nav>
 
-            <div class="p-4 border-t border-gray-800 space-y-2 bg-[#1e1e24]">
-                <button onclick="toggleDarkMode()" class="w-full flex items-center px-3 py-2 text-sm text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition">
-                    <i data-lucide="moon" class="w-4 h-4 mr-3" id="dark-mode-icon"></i> Tema Visual
-                </button>
-                <button onclick="handleLogout()" class="w-full flex items-center px-3 py-2 text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition">
-                    <i data-lucide="log-out" class="w-4 h-4 mr-3"></i> Cerrar Sesión
-                </button>
+            <div class="sidebar-footer">
+                <button type="button" class="nav-item" data-action="toggle-theme"><i data-icon="moon" id="theme-icon"></i><span id="theme-label">Modo oscuro</span></button>
+                <button type="button" class="nav-item is-danger" data-action="logout"><i data-icon="log-out"></i><span>Cerrar sesión</span></button>
             </div>
         </aside>
 
-        <!-- OVERLAY MÓVIL -->
-        <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-20 hidden md:hidden"></div>
+        <div id="mobile-overlay" class="sidebar-overlay" data-action="toggle-sidebar"></div>
 
-        <!-- ÁREA CENTRAL -->
-        <main class="flex-1 flex flex-col relative bg-white dark:bg-gray-900 transition-colors duration-300 overflow-y-auto w-full h-full custom-scrollbar" id="main-scroll">
-            
-            <!-- VISTA 1: DASHBOARD -->
-            <div id="view-dashboard" class="max-w-7xl mx-auto w-full p-4 md:p-8 lg:p-12 animate-fade-in block">
-                <div class="flex items-center justify-between md:hidden mb-6 mt-2">
-                    <button onclick="toggleSidebar()" class="text-gray-800 dark:text-gray-200 p-2"><i data-lucide="menu" class="w-6 h-6"></i></button>
-                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs">JS</div>
+        <main id="main-scroll" class="main custom-scrollbar">
+            <!-- DASHBOARD -->
+            <section id="view-dashboard" class="view view-dashboard">
+                <div class="mobile-bar">
+                    <button type="button" class="icon-btn" data-action="toggle-sidebar" aria-label="Abrir menú"><i data-icon="menu"></i></button>
+                    <span class="mobile-brand">Noctty<span>.</span></span>
+                    <button type="button" class="icon-btn" data-action="open-search" aria-label="Buscar"><i data-icon="search"></i></button>
                 </div>
 
-                <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                    <div><h2 class="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">Tu Espacio.</h2></div>
-                    <button onclick="createNewNote()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-blue-500/30 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2 whitespace-nowrap">
-                        <i data-lucide="pen-line" class="w-4 h-4"></i> Crear Apunte
-                    </button>
+                <header class="dash-header">
+                    <div>
+                        <p class="dash-greeting" id="dash-greeting">Hola</p>
+                        <h1 class="dash-title">Tu espacio<span>.</span></h1>
+                        <p class="dash-sub" id="dash-sub"></p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-lg" data-action="new-note"><i data-icon="plus"></i> Nuevo apunte</button>
                 </header>
 
-                <div class="flex gap-2 overflow-x-auto pb-4 mb-4 custom-scrollbar hide-scroll-mobile" id="category-filters">
-                    <button onclick="filterNotesBySubject('all')" class="px-4 py-1.5 rounded-full text-sm font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900 whitespace-nowrap transition filter-btn" id="filter-all">Todos</button>
+                <div class="dash-toolbar">
+                    <div class="chips hide-scroll" id="category-filters" role="tablist" aria-label="Filtrar por categoría"></div>
+                    <label class="sort-select">
+                        <i data-icon="arrow-up-down"></i>
+                        <select id="sort-select" aria-label="Ordenar">
+                            <option value="updated">Recientes</option>
+                            <option value="created">Fecha de creación</option>
+                            <option value="title">Título (A–Z)</option>
+                        </select>
+                    </label>
                 </div>
 
-                <div id="notes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 pb-20"></div>
-            </div>
+                <div id="notes-grid" class="notes-grid"></div>
+            </section>
 
-            <!-- VISTA 2: EDITOR -->
-            <div id="view-editor" class="w-full hidden animate-fade-in relative pb-32 min-h-screen">
-                <div id="editor-topbar" class="sticky top-0 w-full bg-white/90 dark:bg-gray-900/90 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 md:px-8 py-3 flex items-center justify-between z-10 transition-transform duration-300 transform translate-y-0">
-                    <div class="flex items-center gap-1 md:gap-2 text-sm text-gray-500 font-medium w-full md:w-auto">
-                        <button onclick="exitEditorSafely()" class="md:hidden p-2 text-gray-800 dark:text-gray-200"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
-                        <button onclick="exitEditorSafely()" class="hidden md:flex hover:text-gray-900 dark:hover:text-white transition items-center gap-1"><i data-lucide="home" class="w-4 h-4"></i></button>
-                        <span class="hidden md:inline">/</span>
-                        <select id="editor-subject-select" class="px-2 py-1.5 bg-gray-100 dark:bg-gray-800 dark:text-gray-300 rounded outline-none w-full md:w-auto text-xs md:text-sm appearance-none cursor-pointer" onchange="triggerAutosave()"></select>
+            <!-- PAPELERA -->
+            <section id="view-trash" class="view view-dashboard" hidden>
+                <div class="mobile-bar">
+                    <button type="button" class="icon-btn" data-action="toggle-sidebar" aria-label="Abrir menú"><i data-icon="menu"></i></button>
+                    <span class="mobile-brand">Papelera</span>
+                    <span class="icon-btn-spacer"></span>
+                </div>
+                <header class="dash-header">
+                    <div>
+                        <h1 class="dash-title">Papelera<span>.</span></h1>
+                        <p class="dash-sub">Los apuntes se eliminan definitivamente tras 30 días.</p>
                     </div>
-                    
-                    <div class="flex items-center gap-1 md:gap-3 flex-shrink-0 ml-2">
-                        <span id="save-status" class="hidden md:flex text-xs text-gray-400 items-center gap-1"><i data-lucide="cloud-check" class="w-4 h-4"></i> Guardado</span>
-                        
-                        <!-- BOTÓN GUARDAR MANUAL -->
-                        <button onclick="saveNoteManual()" class="p-2 md:px-3 md:py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition shadow-md" title="Guardar Cambios (Ctrl+S)">
-                            <i data-lucide="save" class="w-4 h-4"></i> <span class="hidden md:inline">Guardar</span>
-                        </button>
-                        
-                        <button onclick="exportToPDF()" class="p-2 md:px-3 md:py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg flex items-center justify-center gap-2 text-sm transition" title="Exportar PDF">
-                            <i data-lucide="download" class="w-4 h-4"></i> <span class="hidden md:inline font-medium">PDF</span>
-                        </button>
-                        <button onclick="toggleFocusMode()" class="p-2 md:px-3 md:py-1.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg flex items-center justify-center gap-2 text-sm transition" title="Modo Zen">
-                            <i data-lucide="maximize" class="w-4 h-4" id="focus-icon"></i>
-                        </button>
+                    <button type="button" class="btn btn-danger-soft" data-action="empty-trash" id="empty-trash-btn"><i data-icon="trash-2"></i> Vaciar papelera</button>
+                </header>
+                <div id="trash-list" class="trash-list"></div>
+            </section>
+
+            <!-- EDITOR -->
+            <section id="view-editor" class="view view-editor" hidden>
+                <div id="editor-topbar" class="editor-topbar">
+                    <div class="topbar-left">
+                        <button type="button" class="icon-btn" data-action="exit-editor" aria-label="Volver al inicio" title="Volver"><i data-icon="arrow-left"></i></button>
+                        <label class="subject-pill" title="Categoría">
+                            <span class="dot" id="editor-subject-dot"></span>
+                            <select id="editor-subject-select" aria-label="Categoría del apunte"></select>
+                            <i data-icon="chevron-down"></i>
+                        </label>
+                    </div>
+                    <div class="topbar-right">
+                        <span id="save-status" class="save-status" aria-live="polite"></span>
+                        <button type="button" class="icon-btn fav-btn" id="editor-fav-btn" data-action="toggle-fav-current" aria-pressed="false" title="Favorito"><i data-icon="star"></i></button>
+                        <button type="button" class="btn btn-primary btn-sm" data-action="save-note" title="Guardar (Ctrl+S)"><i data-icon="save"></i><span class="hide-sm">Guardar</span></button>
+                        <button type="button" class="btn btn-secondary btn-sm hide-xs" data-action="export-pdf" title="Exportar PDF"><i data-icon="file-down"></i><span class="hide-sm">PDF</span></button>
+                        <button type="button" class="icon-btn hide-xs" data-action="toggle-zen" title="Modo Zen"><i data-icon="maximize-2"></i></button>
+                        <button type="button" class="icon-btn" data-action="note-more" aria-label="Más opciones" title="Más opciones"><i data-icon="ellipsis"></i></button>
                     </div>
                 </div>
 
-                <div class="max-w-4xl mx-auto px-4 sm:px-8 md:px-12 relative mt-6 md:mt-12" id="pdf-content">
-                    <input type="text" id="editor-title" class="w-full text-4xl md:text-5xl font-extrabold text-gray-900 dark:text-white border-none outline-none bg-transparent placeholder-gray-300 dark:placeholder-gray-600 mb-8" placeholder="Título de la nota..." oninput="triggerAutosave()">
-                    <div class="text-[17px] md:text-lg text-gray-800 dark:text-gray-300 space-y-2 md:space-y-3" id="editor-blocks"></div>
+                <article class="editor-page" id="pdf-content">
+                    <p class="editor-meta"><span id="editor-meta-updated"></span></p>
+                    <textarea id="editor-title" class="editor-title" rows="1" placeholder="Sin título" aria-label="Título del apunte" spellcheck="true"></textarea>
+                    <div id="editor-blocks" class="blocks" aria-label="Contenido del apunte"></div>
+                    <div id="editor-tail" class="editor-tail" aria-hidden="true"></div>
+                </article>
+
+                <div class="editor-stats" id="editor-stats" aria-live="off">
+                    <span id="stat-words">0 palabras</span><span class="sep">·</span>
+                    <span id="stat-blocks">0 bloques</span><span class="sep">·</span>
+                    <span id="stat-time">1 min de lectura</span>
+                    <span class="sep hide-sm">·</span><span class="hide-sm stat-hint" id="stat-hint"></span>
                 </div>
-                
-                <button id="exit-zen-btn" onclick="toggleFocusMode()" class="fixed bottom-6 right-6 bg-gray-900/80 dark:bg-white/80 text-white dark:text-gray-900 p-3 rounded-full shadow-2xl backdrop-blur hidden z-50 transform hover:scale-110 transition">
-                    <i data-lucide="minimize" class="w-5 h-5"></i>
-                </button>
-            </div>
+
+                <button type="button" id="exit-zen-btn" class="zen-exit" data-action="toggle-zen" aria-label="Salir del modo Zen" title="Salir del modo Zen (Esc)"><i data-icon="minimize-2"></i></button>
+            </section>
         </main>
     </div>
 
-    <!-- MODAL PERFIL -->
-    <div id="profile-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200 px-4">
-        <div class="bg-white dark:bg-gray-800 w-full max-w-sm rounded-2xl shadow-2xl p-6 transform scale-95 transition-transform duration-200 text-center relative" id="profile-content">
-            <button onclick="toggleModal('profile-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"><i data-lucide="x" class="w-5 h-5"></i></button>
-            <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-6">Tu Perfil</h3>
-            
-            <div class="relative w-24 h-24 mx-auto mb-6 group cursor-pointer" onclick="document.getElementById('avatar-upload').click()">
-                <img id="modal-avatar" src="" alt="" class="w-24 h-24 rounded-full object-cover border-4 border-gray-100 dark:border-gray-700 hidden shadow-md">
-                <div id="modal-avatar-fallback" class="w-24 h-24 rounded-full bg-gradient-to-tr from-blue-600 to-purple-600 flex items-center justify-center text-white font-bold text-3xl border-4 border-gray-100 dark:border-gray-700 shadow-md">JS</div>
-                <div class="absolute inset-0 bg-black/50 rounded-full flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition text-white">
-                    <i data-lucide="camera" class="w-6 h-6 mb-1"></i><span class="text-[10px] uppercase font-bold">Cambiar</span>
-                </div>
+    <!-- ============ MODAL: PERFIL Y AJUSTES ============ -->
+    <div id="profile-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="profile-title">
+        <div class="modal-panel modal-md">
+            <div class="modal-head">
+                <h2 id="profile-title">Perfil y ajustes</h2>
+                <button type="button" class="icon-btn" data-close-modal aria-label="Cerrar"><i data-icon="x"></i></button>
             </div>
-            <input type="file" id="avatar-upload" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
-            
-            <div class="space-y-4 text-left">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Nombre</label>
-                    <input type="text" id="profile-name" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 outline-none dark:text-white" oninput="updateProfileName()">
-                </div>
+            <div class="segmented segmented-sm" role="tablist">
+                <button type="button" role="tab" class="is-active" data-settings-tab="profile">Perfil</button>
+                <button type="button" role="tab" data-settings-tab="data">Datos y respaldo</button>
+                <button type="button" role="tab" data-settings-tab="appearance">Apariencia</button>
             </div>
-        </div>
-    </div>
 
-    <!-- MODAL EDICIÓN DE IMAGEN (Con Recorte 4 Lados) -->
-    <div id="image-editor-modal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-[60] hidden flex flex-col items-center justify-center opacity-0 transition-opacity duration-200">
-        <div class="w-full max-w-4xl p-4 flex flex-col h-full">
-            <div class="flex justify-between items-center mb-4 text-white">
-                <h3 class="text-lg font-bold">Ajustar e Recortar Imagen</h3>
-                <button onclick="closeImageEditor()" class="p-2 hover:bg-white/10 rounded-full transition"><i data-lucide="x" class="w-6 h-6"></i></button>
-            </div>
-            
-            <div class="flex-1 bg-black/50 rounded-xl border border-gray-800 flex items-center justify-center overflow-hidden relative" id="img-edit-container">
-                <div id="crop-wrapper" style="overflow: hidden; display: inline-block;">
-                    <img id="img-to-edit" src="" alt="Edición" class="max-w-full max-h-full object-contain transition-transform duration-200" style="transform: scale(1) rotate(0deg);">
-                </div>
-            </div>
-            
-            <div class="mt-4 bg-gray-900 rounded-xl p-4 flex flex-wrap items-center justify-center gap-4 sm:gap-6 border border-gray-800 w-full overflow-x-auto custom-scrollbar">
-                <div class="flex flex-col items-center min-w-[120px]">
-                    <label class="text-xs text-gray-400 mb-2 uppercase tracking-wide font-bold"><i data-lucide="maximize-2" class="w-3 h-3 inline mr-1"></i>Tamaño</label>
-                    <input type="range" id="img-scale-slider" min="50" max="150" value="100" class="w-full accent-blue-500" oninput="applyImageEdits()">
-                </div>
-                
-                <div class="w-px h-10 bg-gray-800 hidden sm:block"></div>
-                
-                <div class="flex flex-col items-center min-w-[100px]">
-                    <label class="text-xs text-gray-400 mb-2 uppercase tracking-wide font-bold"><i data-lucide="rotate-cw" class="w-3 h-3 inline mr-1"></i>Rotación</label>
-                    <div class="flex gap-2">
-                        <button onclick="rotateImage(-90)" class="p-1.5 bg-gray-800 hover:bg-gray-700 text-white rounded transition"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
-                        <button onclick="rotateImage(90)" class="p-1.5 bg-gray-800 hover:bg-gray-700 text-white rounded transition"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+            <div class="settings-pane" data-pane="profile">
+                <div class="profile-hero">
+                    <button type="button" class="avatar-edit" data-action="change-avatar" aria-label="Cambiar foto">
+                        <span class="avatar avatar-xl" id="modal-avatar"></span>
+                        <span class="avatar-overlay"><i data-icon="camera"></i></span>
+                    </button>
+                    <div>
+                        <p class="profile-hero-name" id="profile-hero-name"></p>
+                        <p class="profile-hero-email" id="profile-email"></p>
+                        <div class="row-gap">
+                            <button type="button" class="btn btn-secondary btn-sm" data-action="change-avatar"><i data-icon="image-up"></i> Cambiar foto</button>
+                            <button type="button" class="btn btn-ghost btn-sm" data-action="remove-avatar" id="remove-avatar-btn">Quitar</button>
+                        </div>
                     </div>
                 </div>
+                <label class="field">
+                    <span>Nombre</span>
+                    <input type="text" id="profile-name" class="input" autocomplete="name" maxlength="60">
+                </label>
+                <details class="details">
+                    <summary><i data-icon="key-round"></i> Cambiar contraseña</summary>
+                    <form id="password-form" class="form form-tight" novalidate>
+                        <input type="password" id="pwd-current" class="input" placeholder="Contraseña actual" autocomplete="current-password" required>
+                        <div class="field-row">
+                            <input type="password" id="pwd-new" class="input" placeholder="Nueva contraseña" autocomplete="new-password" required>
+                            <input type="password" id="pwd-confirm" class="input" placeholder="Confirmar" autocomplete="new-password" required>
+                        </div>
+                        <p class="form-error" id="password-error" role="alert" hidden></p>
+                        <button type="submit" class="btn btn-primary btn-sm">Actualizar contraseña</button>
+                    </form>
+                </details>
+                <p class="muted small"><i data-icon="lock"></i> Las contraseñas se guardan cifradas con SHA-256 y sal única.</p>
+            </div>
 
-                <div class="w-px h-10 bg-gray-800 hidden sm:block"></div>
-
-                <div class="flex flex-col items-center min-w-[280px]">
-                     <label class="text-xs text-gray-400 mb-2 uppercase tracking-wide font-bold"><i data-lucide="crop" class="w-3 h-3 inline mr-1"></i>Recorte (Izq / Der / Arriba / Abajo)</label>
-                     <div class="grid grid-cols-2 gap-2 w-full text-[11px] text-gray-400">
-                         <div><span>Izq:</span><input type="range" id="img-crop-left-slider" min="0" max="80" value="0" class="w-full accent-green-500" oninput="applyImageEdits()"></div>
-                         <div><span>Der:</span><input type="range" id="img-crop-right-slider" min="0" max="80" value="0" class="w-full accent-green-500" oninput="applyImageEdits()"></div>
-                         <div><span>Arriba:</span><input type="range" id="img-crop-top-slider" min="0" max="80" value="0" class="w-full accent-green-500" oninput="applyImageEdits()"></div>
-                         <div><span>Abajo:</span><input type="range" id="img-crop-bottom-slider" min="0" max="80" value="0" class="w-full accent-green-500" oninput="applyImageEdits()"></div>
-                     </div>
+            <div class="settings-pane" data-pane="data" hidden>
+                <div class="storage-card">
+                    <div class="storage-head">
+                        <span><i data-icon="hard-drive"></i> Almacenamiento local</span>
+                        <strong id="storage-text">—</strong>
+                    </div>
+                    <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" id="storage-meter"><div class="meter-fill" id="storage-fill"></div></div>
+                    <div class="storage-legend">
+                        <span><i class="legend-dot is-notes"></i>Texto <b id="storage-notes">—</b></span>
+                        <span><i class="legend-dot is-images"></i>Imágenes <b id="storage-images">—</b></span>
+                        <span><i class="legend-dot is-free"></i>Libre <b id="storage-free">—</b></span>
+                    </div>
+                    <p class="muted small" id="storage-hint"></p>
                 </div>
-
-                <div class="w-px h-10 bg-gray-800 hidden sm:block"></div>
-                
-                <button onclick="saveImageEdits()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold shadow-lg transition whitespace-nowrap ml-auto">Aplicar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MENÚ / Y PUNTITOS -->
-    <div id="slash-menu" class="hidden absolute bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-2xl rounded-xl w-48 sm:w-56 overflow-hidden z-50 opacity-0 transition-opacity duration-150 transform -translate-y-2">
-        <div class="px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">Convertir en...</div>
-        <div class="p-1 max-h-48 overflow-y-auto custom-scrollbar">
-            <button onclick="convertActiveBlock('p')" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-left text-sm text-gray-700 dark:text-gray-300"><i data-lucide="type" class="w-4 h-4 mr-3 text-gray-400"></i>Texto</button>
-            <button onclick="convertActiveBlock('h1')" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-left text-sm text-gray-700 dark:text-gray-300"><i data-lucide="heading-1" class="w-4 h-4 mr-3 text-gray-400"></i>Título 1</button>
-            <button onclick="convertActiveBlock('h2')" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-left text-sm text-gray-700 dark:text-gray-300"><i data-lucide="heading-2" class="w-4 h-4 mr-3 text-gray-400"></i>Título 2</button>
-            <button onclick="convertActiveBlock('todo')" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-left text-sm text-gray-700 dark:text-gray-300"><i data-lucide="check-square" class="w-4 h-4 mr-3 text-gray-400"></i>Checklist</button>
-            <button onclick="convertActiveBlock('image')" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-left text-sm text-gray-700 dark:text-gray-300"><i data-lucide="image" class="w-4 h-4 mr-3 text-gray-400"></i>Imagen</button>
-            <button onclick="convertActiveBlock('youtube')" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition text-left text-sm text-gray-700 dark:text-gray-300"><i data-lucide="youtube" class="w-4 h-4 mr-3 text-red-500"></i>YouTube</button>
-        </div>
-    </div>
-
-    <div id="block-menu" class="hidden absolute bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-xl rounded-lg w-36 overflow-hidden z-50 opacity-0 transition-opacity duration-150">
-        <div class="p-1">
-            <button onclick="moveBlock(-1)" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition text-sm text-gray-700 dark:text-gray-300"><i data-lucide="arrow-up" class="w-4 h-4 mr-2"></i> Subir</button>
-            <button onclick="moveBlock(1)" class="w-full flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition text-sm text-gray-700 dark:text-gray-300"><i data-lucide="arrow-down" class="w-4 h-4 mr-2"></i> Bajar</button>
-            <div class="h-px bg-gray-100 dark:bg-gray-700 my-1"></div>
-            <button onclick="deleteActiveBlock()" class="w-full flex items-center px-3 py-2 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-md transition text-sm text-red-600"><i data-lucide="trash-2" class="w-4 h-4 mr-2"></i> Eliminar</button>
-        </div>
-    </div>
-
-    <!-- MODAL BUSCADOR -->
-    <div id="search-modal" class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-50 hidden flex items-start justify-center pt-16 md:pt-24 opacity-0 transition-opacity duration-200 px-4">
-        <div class="bg-white dark:bg-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-transform duration-200 flex flex-col max-h-[80vh]" id="search-content">
-            <div class="flex items-center border-b border-gray-100 dark:border-gray-700 px-4 py-3 shrink-0">
-                <i data-lucide="search" class="w-5 h-5 text-gray-400 mr-3"></i>
-                <input type="text" id="search-input" oninput="performSearch()" placeholder="Buscar notas..." class="w-full text-lg border-none outline-none bg-transparent placeholder-gray-400 text-gray-800 dark:text-white">
-                <button onclick="toggleModal('search-modal')" class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-300 px-2 py-1 rounded">ESC</button>
-            </div>
-            <div class="p-2 overflow-y-auto custom-scrollbar flex-1" id="search-results"></div>
-        </div>
-    </div>
-
-    <!-- MODAL CATEGORÍA -->
-    <div id="subject-modal" class="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-50 hidden flex items-center justify-center opacity-0 transition-opacity duration-200 px-4">
-        <div class="bg-white dark:bg-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-6 transform scale-95 transition-transform duration-200" id="subject-content">
-            <div class="flex justify-between items-center mb-6">
-                <h3 class="text-xl font-bold text-gray-900 dark:text-white">Nueva Categoría</h3>
-                <button onclick="toggleModal('subject-modal')" class="text-gray-400 hover:text-gray-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-            </div>
-            <div class="space-y-4">
-                <input type="text" id="new-subject-name" placeholder="Ej. Sistemas Operativos" class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg px-4 py-3 outline-none dark:text-white transition focus:border-blue-500">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-2">Color del tag</label>
-                    <div class="flex flex-wrap gap-3" id="color-picker">
-                        <button onclick="selectColor('bg-red-500')" class="color-btn w-8 h-8 rounded-full bg-red-500 ring-2 ring-offset-2 ring-transparent dark:ring-offset-gray-800"></button>
-                        <button onclick="selectColor('bg-blue-500')" class="color-btn w-8 h-8 rounded-full bg-blue-500 ring-2 ring-offset-2 ring-blue-500 dark:ring-offset-gray-800"></button>
-                        <button onclick="selectColor('bg-green-500')" class="color-btn w-8 h-8 rounded-full bg-green-500 ring-2 ring-offset-2 ring-transparent dark:ring-offset-gray-800"></button>
-                        <button onclick="selectColor('bg-purple-500')" class="color-btn w-8 h-8 rounded-full bg-purple-500 ring-2 ring-offset-2 ring-transparent dark:ring-offset-gray-800"></button>
-                        <button onclick="selectColor('bg-yellow-400')" class="color-btn w-8 h-8 rounded-full bg-yellow-400 ring-2 ring-offset-2 ring-transparent dark:ring-offset-gray-800"></button>
-                        <button onclick="selectColor('bg-pink-500')" class="color-btn w-8 h-8 rounded-full bg-pink-500 ring-2 ring-offset-2 ring-transparent dark:ring-offset-gray-800"></button>
+                <div class="settings-list">
+                    <div class="settings-row">
+                        <div><p class="settings-title">Exportar copia de seguridad</p><p class="muted small">Descarga toda tu base de datos local en un archivo <code>.json</code>.</p></div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="export-backup"><i data-icon="download"></i> Exportar</button>
+                    </div>
+                    <div class="settings-row">
+                        <div><p class="settings-title">Restaurar copia de seguridad</p><p class="muted small">Reemplaza los datos de este dispositivo por los del archivo.</p></div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="import-backup"><i data-icon="upload"></i> Importar</button>
+                    </div>
+                    <div class="settings-row" id="install-row" hidden>
+                        <div><p class="settings-title">Instalar Noctty</p><p class="muted small">Úsala como app, también sin conexión.</p></div>
+                        <button type="button" class="btn btn-primary btn-sm" data-action="install-app"><i data-icon="monitor-down"></i> Instalar</button>
                     </div>
                 </div>
+                <input type="file" id="backup-file" accept="application/json,.json" hidden>
             </div>
-            <div class="mt-8 flex justify-end gap-3">
-                <button onclick="createSubject()" class="w-full bg-blue-600 text-white rounded-lg py-3 font-medium shadow-md transition hover:bg-blue-700">Crear Categoría</button>
+
+            <div class="settings-pane" data-pane="appearance" hidden>
+                <p class="settings-title">Tema</p>
+                <div class="theme-options" role="radiogroup">
+                    <button type="button" class="theme-option" data-theme="light" role="radio"><span class="theme-swatch is-light"></span>Claro</button>
+                    <button type="button" class="theme-option" data-theme="dark" role="radio"><span class="theme-swatch is-dark"></span>Oscuro</button>
+                    <button type="button" class="theme-option" data-theme="system" role="radio"><span class="theme-swatch is-system"></span>Sistema</button>
+                </div>
+                <p class="settings-title">Atajos de teclado</p>
+                <ul class="shortcut-list">
+                    <li><span>Buscar</span><kbd class="kbd-mod">Ctrl K</kbd></li>
+                    <li><span>Guardar</span><kbd class="kbd-mod">Ctrl S</kbd></li>
+                    <li><span>Nuevo apunte</span><kbd class="kbd-mod">Ctrl Alt N</kbd></li>
+                    <li><span>Menú de bloques</span><kbd>/</kbd></li>
+                    <li><span>Mover bloque</span><kbd>Alt ⇧ ↑/↓</kbd></li>
+                    <li><span>Negrita / Cursiva / Subrayado</span><kbd class="kbd-mod">Ctrl B / I / U</kbd></li>
+                    <li><span>Salir del modo Zen</span><kbd>Esc</kbd></li>
+                </ul>
+                <p class="muted small">Atajos Markdown: <code>#</code> <code>##</code> <code>###</code> <code>-</code> <code>1.</code> <code>[]</code> <code>&gt;</code> <code>!&gt;</code> <code>```</code> <code>$$</code> <code>---</code></p>
+            </div>
+            <p class="app-version" id="app-version"></p>
+        </div>
+    </div>
+
+    <!-- ============ MODAL: BUSCADOR ============ -->
+    <div id="search-modal" class="modal modal-top" hidden role="dialog" aria-modal="true" aria-label="Buscar apuntes">
+        <div class="modal-panel modal-lg search-panel">
+            <div class="search-bar">
+                <i data-icon="search"></i>
+                <input type="search" id="search-input" placeholder="Buscar en títulos, contenido y categorías…" autocomplete="off" spellcheck="false" autofocus enterkeyhint="go">
+                <button type="button" class="kbd-btn" data-close-modal>Esc</button>
+            </div>
+            <div class="search-results custom-scrollbar" id="search-results" role="listbox"></div>
+            <div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>↵</kbd> abrir</span><span><kbd>Esc</kbd> cerrar</span></div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL: CATEGORÍA ============ -->
+    <div id="subject-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="subject-title">
+        <div class="modal-panel modal-sm">
+            <div class="modal-head">
+                <h2 id="subject-title">Nueva categoría</h2>
+                <button type="button" class="icon-btn" data-close-modal aria-label="Cerrar"><i data-icon="x"></i></button>
+            </div>
+            <form id="subject-form" class="form" novalidate>
+                <label class="field">
+                    <span>Nombre</span>
+                    <input type="text" id="new-subject-name" class="input" placeholder="Ej. Sistemas Operativos" maxlength="40" required autofocus>
+                </label>
+                <div class="field">
+                    <span>Color</span>
+                    <div class="color-picker" id="color-picker" role="radiogroup" aria-label="Color"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="subject-submit">Crear categoría</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ MODAL: PLANTILLAS ============ -->
+    <div id="template-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="template-title">
+        <div class="modal-panel modal-lg">
+            <div class="modal-head">
+                <div>
+                    <h2 id="template-title">Nuevo apunte</h2>
+                    <p class="muted small">Elige una plantilla para empezar más rápido.</p>
+                </div>
+                <button type="button" class="icon-btn" data-close-modal aria-label="Cerrar"><i data-icon="x"></i></button>
+            </div>
+            <div class="template-grid" id="template-grid"></div>
+        </div>
+    </div>
+
+    <!-- ============ MODAL: EDITOR DE IMAGEN ============ -->
+    <div id="image-editor-modal" class="modal modal-dark" hidden role="dialog" aria-modal="true" aria-labelledby="img-edit-title">
+        <div class="modal-panel image-editor">
+            <div class="modal-head">
+                <h2 id="img-edit-title">Ajustar y recortar imagen</h2>
+                <button type="button" class="icon-btn" data-close-modal aria-label="Cerrar"><i data-icon="x"></i></button>
+            </div>
+            <div class="img-edit-stage" id="img-edit-stage">
+                <div class="img-edit-box" id="img-edit-box">
+                    <img id="img-to-edit" src="data:," alt="Imagen en edición" draggable="false">
+                    <div class="img-crop-rect" id="img-crop-rect"></div>
+                </div>
+            </div>
+            <div class="img-edit-controls">
+                <div class="control">
+                    <label for="img-scale-slider"><i data-icon="scaling"></i> Tamaño en el apunte <output data-out="scale">100%</output></label>
+                    <input type="range" id="img-scale-slider" min="20" max="100" value="100">
+                </div>
+                <div class="control control-rotate">
+                    <label><i data-icon="rotate-cw"></i> Rotación <output id="img-rotation-out">0°</output></label>
+                    <div class="row-gap">
+                        <button type="button" class="btn btn-secondary btn-sm" data-img-action="rotate-left" aria-label="Rotar a la izquierda"><i data-icon="rotate-ccw"></i></button>
+                        <button type="button" class="btn btn-secondary btn-sm" data-img-action="rotate-right" aria-label="Rotar a la derecha"><i data-icon="rotate-cw"></i></button>
+                    </div>
+                </div>
+                <div class="control control-crop">
+                    <label><i data-icon="crop"></i> Recorte</label>
+                    <div class="crop-grid">
+                        <label>Izq. <output data-out="cropLeft">0%</output><input type="range" id="img-crop-left-slider" min="0" max="80" value="0"></label>
+                        <label>Der. <output data-out="cropRight">0%</output><input type="range" id="img-crop-right-slider" min="0" max="80" value="0"></label>
+                        <label>Arriba <output data-out="cropTop">0%</output><input type="range" id="img-crop-top-slider" min="0" max="80" value="0"></label>
+                        <label>Abajo <output data-out="cropBottom">0%</output><input type="range" id="img-crop-bottom-slider" min="0" max="80" value="0"></label>
+                    </div>
+                </div>
+                <div class="control-actions">
+                    <button type="button" class="btn btn-ghost btn-sm" data-img-action="reset">Restablecer</button>
+                    <button type="button" class="btn btn-primary" data-img-action="apply">Aplicar</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <div id="toast-container" class="fixed bottom-6 right-6 z-[70] flex flex-col gap-3 pointer-events-none"></div>
-
-    <script src="app.js"></script>
-    
-    <div id="inline-toolbar" class="hidden absolute bg-gray-900 text-white rounded-lg shadow-xl px-2 py-1.5 z-40 flex items-center gap-1 transition-opacity duration-150 transform -translate-y-2">
-        <button onclick="formatText('bold')" class="p-1.5 hover:bg-gray-700 rounded transition"><i data-lucide="bold" class="w-4 h-4"></i></button>
-        <button onclick="formatText('italic')" class="p-1.5 hover:bg-gray-700 rounded transition"><i data-lucide="italic" class="w-4 h-4"></i></button>
-        <button onclick="formatText('underline')" class="p-1.5 hover:bg-gray-700 rounded transition"><i data-lucide="underline" class="w-4 h-4"></i></button>
+    <!-- ============ DIÁLOGO DE CONFIRMACIÓN ============ -->
+    <div id="confirm-modal" class="modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <div class="modal-panel modal-sm confirm-panel">
+            <span id="confirm-icon" class="confirm-icon"></span>
+            <h2 id="confirm-title"></h2>
+            <p id="confirm-message" class="muted"></p>
+            <div class="confirm-actions">
+                <button type="button" id="confirm-cancel" class="btn btn-secondary">Cancelar</button>
+                <button type="button" id="confirm-ok" class="btn btn-primary">Confirmar</button>
+            </div>
+        </div>
     </div>
+
+    <!-- ============ CAPAS FLOTANTES ============ -->
+    <div id="slash-menu" class="slash-menu custom-scrollbar" role="listbox" aria-label="Insertar bloque" hidden></div>
+    <div id="popover-menu" class="popover" role="menu" hidden></div>
+    <div id="inline-toolbar" class="inline-toolbar" role="toolbar" aria-label="Formato de texto" hidden>
+        <div class="toolbar-buttons">
+            <button type="button" data-cmd="bold" title="Negrita (Ctrl+B)" aria-label="Negrita"><i data-icon="bold"></i></button>
+            <button type="button" data-cmd="italic" title="Cursiva (Ctrl+I)" aria-label="Cursiva"><i data-icon="italic"></i></button>
+            <button type="button" data-cmd="underline" title="Subrayado (Ctrl+U)" aria-label="Subrayado"><i data-icon="underline"></i></button>
+            <button type="button" data-cmd="strikeThrough" title="Tachado" aria-label="Tachado"><i data-icon="strikethrough"></i></button>
+            <span class="toolbar-sep"></span>
+            <button type="button" data-cmd="code" title="Código en línea" aria-label="Código en línea"><i data-icon="code"></i></button>
+            <button type="button" data-cmd="mark" title="Resaltar" aria-label="Resaltar"><i data-icon="highlighter"></i></button>
+            <button type="button" data-cmd="link" title="Enlace" aria-label="Enlace"><i data-icon="link"></i></button>
+        </div>
+        <form class="toolbar-link">
+            <input type="url" placeholder="Pega un enlace y pulsa Enter" aria-label="URL del enlace" inputmode="url">
+            <button type="submit" aria-label="Aplicar enlace"><i data-icon="corner-down-left"></i></button>
+        </form>
+    </div>
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <div id="offline-pill" class="offline-pill" hidden><i data-icon="wifi-off"></i> Sin conexión · todo sigue funcionando</div>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
